@@ -3,63 +3,54 @@
 namespace REP2P
 {
     /// <summary>
-    /// Attach this to your console/debugger
+    /// P2P Logging handler
     /// </summary>
     public static class P2PLogger
     {
-        /// <summary>
-        /// P2P Logger Key that will be appended to your P2P Log
-        /// </summary>
-        public const string LOG = "[P2P]";
-        private static event LogMethod log;
-        private static event LogMethod warning;
-        private static event LogMethod error;
-        private static event ExceptionLogMethod exception;
+        private const string logName = "P2PLogger";
+        private static Action<string> infoLog;
+        private static Action<string> warnLog;
+        private static Action<string> errorLog;
 
         /// <summary>
-        /// Log Method
+        /// Initializes the P2PLogger with your logging method of choice
         /// </summary>
-        /// <param name="log">message</param>
-        public delegate void LogMethod(string log);
-        /// <summary>
-        /// Exception Log Method
-        /// </summary>
-        /// <param name="exception">exception message</param>
-        public delegate void ExceptionLogMethod(Exception exception);
-        /// <summary>
-        /// Attach your debugger/console
-        /// </summary>
-        /// <param name="_log">your log/debug method</param>
-        /// <param name="_warning">your warn log method</param>
-        /// <param name="_error">your error log method</param>
-        /// <param name="_exception">your excpetion log method</param>
-        public static void Initialize(LogMethod _log, LogMethod _warning, LogMethod _error, ExceptionLogMethod _exception)
+        /// <param name="infoLogger"></param>
+        /// <param name="warnLogger"></param>
+        /// <param name="errorLogger"></param>
+        public static void Initialize(Action<string> infoLogger, Action<string> warnLogger, Action<string> errorLogger)
         {
-            log = _log;
-            warning = _warning;
-            error = _error;
-            exception = _exception;
+            infoLog = infoLogger;
+            warnLog = warnLogger;
+            errorLog = errorLogger;
         }
 
         /// <summary>
-        /// Log
+        /// Log info to the console
         /// </summary>
-        /// <param name="_log">log</param>
-        public static void Log(string _log) => log?.Invoke(LOG + _log);
+        /// <param name="message">info</param>
+        public static void Log(string message)
+        {
+            infoLog?.Invoke($"[{logName}] INFO: " + message);
+        }
+
+
         /// <summary>
-        /// Warning
+        /// Log warning to the console
         /// </summary>
-        /// <param name="_log">warning</param>
-        public static void Warning(string _log) => warning?.Invoke(LOG + _log);
+        /// <param name="message">warning</param>
+        public static void LogWarning(string message)
+        {
+            warnLog?.Invoke($"[{logName}] WARNING: " + message);
+        }
+
         /// <summary>
-        /// Error
+        /// Log error to the console
         /// </summary>
-        /// <param name="_log">error</param>
-        public static void Error(string _log) => error?.Invoke(LOG + _log);
-        /// <summary>
-        /// Exception
-        /// </summary>
-        /// <param name="_exception">exception</param>
-        public static void Exception(Exception _exception) => exception?.Invoke(_exception);
+        /// <param name="message">error</param>
+        public static void LogError(string message)
+        {
+            errorLog?.Invoke($"[{logName}] ERROR: " + message);
+        }
     }
 }

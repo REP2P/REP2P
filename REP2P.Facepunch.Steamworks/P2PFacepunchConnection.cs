@@ -1,4 +1,5 @@
-﻿using Steamworks;
+﻿using REP2P.DEPRECATED;
+using Steamworks;
 using Steamworks.ServerList;
 
 namespace REP2P.Facepunch.Steamworks

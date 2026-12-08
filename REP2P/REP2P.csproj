@@ -17,8 +17,4 @@
     <None Remove="bin\**" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Include="dependencies\LiteNetLib\LiteNetLib.csproj" />
-  </ItemGroup>
-
 </Project>
