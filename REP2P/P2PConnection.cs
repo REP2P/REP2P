@@ -6,6 +6,14 @@
     public abstract class P2PConnection
     {
         /// <summary>
+        /// Address of the connection
+        /// </summary>
+        public string Address => address;
+        /// <summary>
+        /// Address of the connection
+        /// </summary>
+        protected abstract string address { get; }
+        /// <summary>
         /// Represents if its connected to your current room
         /// </summary>
         public bool IsConnected => isConnected;

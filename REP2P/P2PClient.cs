@@ -1,5 +1,48 @@
-﻿namespace REP2P
-{
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace REP2P
+{    /// <summary>The reason the connection attempt was rejected.</summary>
+    public enum RejectReason : byte
+    {
+        /// <summary>No response was received from the server (because the client has no internet connection, the server is offline, no server is listening on the target endpoint, etc.).</summary>
+        NoConnection,
+        /// <summary>The client is already connected.</summary>
+        AlreadyConnected,
+        /// <summary>The server is full.</summary>
+        ServerFull,
+        /// <summary>The connection attempt was rejected.</summary>
+        Rejected,
+        /// <summary>The connection attempt was rejected and custom data may have been included with the rejection message.</summary>
+        Custom
+    }
+
+    /// <summary>The reason for a disconnection.</summary>
+    public enum DisconnectReason : byte
+    {
+        /// <summary>No connection was ever established.</summary>
+        NeverConnected,
+        /// <summary>The connection attempt was rejected by the server.</summary>
+        ConnectionRejected,
+        /// <summary>The active transport detected a problem with the connection.</summary>
+        TransportError,
+        /// <summary>The connection timed out.</summary>
+        /// <remarks>
+        ///   This also acts as the fallback reason—if a client disconnects and the message containing the <i>real</i> reason is lost
+        ///   in transmission, it can't be resent as the connection will have already been closed. As a result, the other end will time
+        ///   out the connection after a short period of time and this will be used as the reason.
+        /// </remarks>
+        TimedOut,
+        /// <summary>The client was forcibly disconnected by the server.</summary>
+        Kicked,
+        /// <summary>The server shut down.</summary>
+        ServerStopped,
+        /// <summary>The disconnection was initiated by the client.</summary>
+        Disconnected,
+        /// <summary>The connection's loss and/or resend rates exceeded the maximum acceptable thresholds, or a reliably sent message could not be delivered.</summary>
+        PoorConnection
+    }
     /// <summary>
     /// A client that can connect to a room and send/receive data from other peers in a p2p mesh
     /// </summary>
@@ -7,7 +50,32 @@
     {
         private IP2PClient transport;
         private P2PConnection connection;
+        private Dictionary<string, P2PConnection> clients;
         private string logName;
+
+        /// <summary>Invoked when a connection to the server is established.</summary>
+        public event EventHandler Connected;
+        /// <summary>Invoked when a connection to the server fails to be established.</summary>
+        public event EventHandler<ConnectionFailedEventArgs> ConnectionFailed;
+        /// <summary>Invoked when disconnected from the server.</summary>
+        public event EventHandler<DisconnectedEventArgs> Disconnected;
+        /// <summary>Invoked when a client connects.</summary>
+        public event EventHandler<RemoteConnectedEventArgs> ClientConnected;
+        /// <summary>Invoked when a packet is received.</summary>
+        public event EventHandler<PacketReceivedEventArgs> MessageReceived;
+        /// <summary>Invoked when a client disconnects.</summary>
+        public event EventHandler<RemoteDisconnectedEventArgs> ClientDisconnected;
+
+        /// <summary>Encapsulates a method that handles a message from a client.</summary>
+        /// <param name="fromAddress">The address of the client from whom the packet was received.</param>
+        /// <param name="packet">The packet that was received.</param>
+        public delegate void PacketHandler(string fromAddress, P2PPacket packet);
+        /// <summary>The number of currently connected clients.</summary>
+        public int ClientCount => clients.Count;
+        /// <summary>
+        /// Currently connected clients
+        /// </summary>
+        public P2PConnection[] Clients => clients.Values.ToArray();
 
         /// <summary>Whether or not the client is currently connected.</summary>
         public bool IsConnected => !(connection is null) && connection.IsConnected;
@@ -56,23 +124,7 @@
         }
 
         /// <summary>
-        /// Starts listening for connections
-        /// </summary>
-        /// <param name="address">address of your server</param>
-        /// <returns></returns>
-        public bool Listen(out string address)
-        {
-            P2PLogger.Log($"[{logName}] Attempting to listen...");
-            bool listening = transport.Listen(out address, out connection, out string error);
-            if (listening)
-                P2PLogger.Log($"[{logName}] Successfully listening on {address}.");
-            else
-                P2PLogger.Log($"[{logName}] Failed to listen: {error}");
-            return listening;
-        }   
-
-        /// <summary>
-        /// Connects to a server with that address
+        /// Connects to that address
         /// </summary>
         /// <param name="address"></param>
         public bool Connect(string address)
