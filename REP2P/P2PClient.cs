@@ -58,13 +58,36 @@ namespace REP2P
         }
 
         /// <summary>
+        /// Starts listening for connections
+        /// </summary>
+        /// <param name="address">address of your server</param>
+        /// <returns></returns>
+        public bool Listen(out string address)
+        {
+            P2PLogger.Log($"[{logName}] Attempting to listen...");
+            bool listening = transport.Listen(out address, out connection, out string error);
+            if (listening)
+                P2PLogger.Log($"[{logName}] Successfully listening on {address}.");
+            else
+                P2PLogger.Log($"[{logName}] Failed to listen: {error}");
+            return listening;
+        }   
+
+        /// <summary>
         /// Connects to a server with that address
         /// </summary>
         /// <param name="address"></param>
         public bool Connect(string address)
         {
             P2PLogger.Log($"[{logName}] Connecting to {address}...");
-            return transport.Connect(address);
+            bool connected = transport.Connect(address, out connection, out string error);
+
+            if(connected)
+                P2PLogger.Log($"[{logName}] Successfully connected to {address}.");
+            else 
+                P2PLogger.Log($"[{logName}] Failed to connect to {address}: {error}");
+
+            return connected;
         }
         /// <summary>
         /// Handles any events
