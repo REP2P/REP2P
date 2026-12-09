@@ -1,6 +1,4 @@
-﻿using System.Net;
-
-namespace REP2P
+﻿namespace REP2P
 {
     /// <summary>
     /// A client that can connect to a room and send/receive data from other peers in a p2p mesh
