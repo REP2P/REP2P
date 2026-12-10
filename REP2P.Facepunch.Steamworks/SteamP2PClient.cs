@@ -36,16 +36,20 @@ namespace REP2P.Facepunch.Steamworks
         {
             connections.Remove(friend);
             SteamNetworking.CloseP2PSessionWithUser(friend.Id);
+            ClientDisconnected?.Invoke(this, new P2PClientDisconnectedEventArgs(friend.Id.Value.ToString()));
         }
 
         private void OnLobbyMemberJoined(Lobby lobby, Friend friend)
         {
-            connections.Add(friend, new SteamP2PConnection(friend));
+            var connection = new SteamP2PConnection(friend);
+            connections.Add(friend, connection);
             SteamNetworking.AcceptP2PSessionWithUser(friend.Id);
+            ClientConnected?.Invoke(this, new P2PClientConnectedEventArgs(connection));
         }
 
         private void OnLobbyEntered(Lobby lobby)
         {
+            Connected?.Invoke(this, null);
             CurrentLobby = lobby;
         }
 
