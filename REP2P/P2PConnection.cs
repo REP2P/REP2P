@@ -31,6 +31,13 @@
         /// </summary>
         protected abstract bool isConnected { get; }
 
+        internal P2PClient Client { get; set; }
+
+        internal void Initialize(P2PClient client)
+        {
+            Client = client;
+        }
+
         /// <summary>
         /// Sends a packet to this connection
         /// </summary>

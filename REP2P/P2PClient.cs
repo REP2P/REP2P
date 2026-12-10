@@ -56,16 +56,15 @@ namespace REP2P
 
         /// <summary>Invoked when a connection to the server is established.</summary>
         public event EventHandler Connected;
-        /// <summary>Invoked when a connection to the server fails to be established.</summary>
-        public event EventHandler<ConnectionFailedEventArgs> ConnectionFailed;
+
         /// <summary>Invoked when disconnected from the server.</summary>
-        public event EventHandler<DisconnectedEventArgs> Disconnected;
+        public event EventHandler<P2PDisconnectedEventArgs> Disconnected;
         /// <summary>Invoked when a client connects.</summary>
-        public event EventHandler<RemoteConnectedEventArgs> ClientConnected;
+        public event EventHandler<P2PClientConnectedEventArgs> ClientConnected;
         /// <summary>Invoked when a packet is received.</summary>
-        public event EventHandler<PacketReceivedEventArgs> PacketReceived;
+        public event EventHandler<P2PReceivedEventArgs> PacketReceived;
         /// <summary>Invoked when a client disconnects.</summary>
-        public event EventHandler<RemoteDisconnectedEventArgs> ClientDisconnected;
+        public event EventHandler<P2PClientDisconnectedEventArgs> ClientDisconnected;
 
         /// <summary>Encapsulates a method that handles a packet from a client.</summary>
         /// <param name="fromAddress">The address of the client from whom the packet was received.</param>
@@ -114,7 +113,7 @@ namespace REP2P
             P2PLogger.Log($"[{logName}] Attempting to disconnect...");
             if (connection == null || !IsConnected)
                 return;
-
+            UnsubFromTransportEvents();
             transport.Disconnect();
         }
 
@@ -141,18 +140,40 @@ namespace REP2P
         }
 
         /// <summary>
-        /// Connects to that address
+        /// Creates a session
         /// </summary>
-        /// <param name="address"></param>
-        public bool Connect(string address)
+        /// <param name="maxConnections">max connections in session</param>
+        /// <param name="session">session type</param>
+        public bool CreateSession(int maxConnections = 100, P2PSession session = P2PSession.Public)
         {
+            return Connect("localhost", maxConnections, session, true);
+        }
+
+        /// <summary>
+        /// Connects to that session address
+        /// </summary>
+        /// <param name="address">remote session address</param>
+        /// <param name="maxConnections">how many connections can go into that session</param>
+        /// <param name="session">session type</param>
+        /// <param name="createSession">will it create a session</param>
+        public bool Connect(string address, int maxConnections = 100, P2PSession session = P2PSession.Public, bool createSession = false)
+        {
+            Disconnect();
+
+            SubToTransportEvents();
+
             P2PLogger.Log($"[{logName}] Connecting to {address}...");
             bool connected = transport.Connect(address, out connection, out string error);
 
-            if(connected)
+            if (connected)
+            {
                 P2PLogger.Log($"[{logName}] Successfully connected to {address}.");
-            else 
+            }
+            else
+            {
                 P2PLogger.Log($"[{logName}] Failed to connect to {address}: {error}");
+                UnsubFromTransportEvents();
+            }
 
             return connected;
         }
@@ -162,6 +183,53 @@ namespace REP2P
         public void Update()
         {
             transport.Poll();
+        }
+
+
+        /// <summary>Subscribes appropriate methods to the transport's events.</summary>
+        private void SubToTransportEvents()
+        {
+            transport.Connected += TransportConnected;
+            transport.ClientConnected += Transport_ClientConnected;
+            transport.ClientDisconnected += Transport_ClientDisconnected;
+            transport.DataReceived += HandleData;
+            transport.Disconnected += TransportDisconnected;
+        }
+
+        private void Transport_ClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
+        {
+            clients.Remove(e.Address);
+        }
+
+        private void Transport_ClientConnected(object sender, P2PClientConnectedEventArgs e)
+        {
+            clients.Add(e.Connection.Address, e.Connection);
+        }
+
+        /// <summary>Unsubscribes methods from all of the transport's events.</summary>
+        private void UnsubFromTransportEvents()
+        {
+            transport.Connected -= TransportConnected;
+            transport.ClientConnected -= Transport_ClientConnected;
+            transport.ClientDisconnected -= Transport_ClientDisconnected;
+            transport.DataReceived -= HandleData;
+            transport.Disconnected -= TransportDisconnected;
+        }
+
+        private void TransportDisconnected(object sender, P2PDisconnectedEventArgs e)
+        {
+            Disconnect();
+            Disconnected?.Invoke(sender, e);
+        }
+
+        private void HandleData(object sender, P2PReceivedEventArgs e)
+        {
+            PacketReceived?.Invoke(sender, e);
+        }
+
+        private void TransportConnected(object sender, EventArgs e)
+        {
+            Connected?.Invoke(sender, e);
         }
     }
 }

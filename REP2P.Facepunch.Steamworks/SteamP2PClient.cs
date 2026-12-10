@@ -7,169 +7,155 @@ namespace REP2P.Facepunch.Steamworks
 {
     public class SteamP2PClient : IP2PClient
     {
-        public const int CHANNEL = 420;
-        public bool isHost => isConnected && CurrentLobby.IsOwnedBy(SteamClient.SteamId);
-        public static Lobby CurrentLobby;
-        private bool _isConnected;
-        public bool isConnected => _isConnected;
+        public Lobby CurrentLobby { get; set; } = default;
+        internal int Channel { get; private set; } = 0;
+        public Dictionary<Friend, SteamP2PConnection> connections = new Dictionary<Friend, SteamP2PConnection>();
 
-        public P2PConnection host => connections[CurrentLobby.Owner];
-        public readonly Dictionary<Friend, P2PFacepunchConnection> connections = new Dictionary<Friend, P2PFacepunchConnection>();
-        public event Action createdRoom;
-        public event Action<P2PConnection> joinedRoom;
-        public event Action disconnected;
-        public event Action connectionFailed;
-        public event Action<P2PConnection> clientConnected;
-        public event Action<P2PConnection> clientDisconnected;
-        public event P2PDataReceivedDelegate dataReceived;
-        private bool runCallbacks;
-        public SteamP2PClient(bool runCallbacks = false)
+        public event EventHandler Connected;
+        public event EventHandler<P2PClientConnectedEventArgs> ClientConnected;
+        public event EventHandler<P2PClientDisconnectedEventArgs> ClientDisconnected;
+        public event EventHandler<P2PReceivedEventArgs> DataReceived;
+        public event EventHandler<P2PDisconnectedEventArgs> Disconnected;
+
+        public SteamP2PClient(int channel = 0)
         {
-            this.runCallbacks = runCallbacks;
-            _isConnected = false;
-            SteamMatchmaking.OnLobbyEntered += OnLobbyEnter;
-            SteamMatchmaking.OnLobbyCreated += OnLobbyCreated;
-            SteamMatchmaking.OnLobbyMemberJoined += OnLobbyMemberJoined;
-            SteamMatchmaking.OnLobbyMemberKicked += (lobby, friend, _) => OnLobbyMemberDisconnected(lobby, friend);
-            SteamMatchmaking.OnLobbyMemberBanned += (lobby, friend, _) => OnLobbyMemberDisconnected(lobby, friend);
-
-            SteamMatchmaking.OnLobbyMemberDisconnected += OnLobbyMemberDisconnected;
-            SteamNetworking.OnP2PSessionRequest += (id) => SteamNetworking.AcceptP2PSessionWithUser(id);
+            Channel = channel;
         }
-
-        private void OnLobbyMemberJoined(Lobby lobby, Friend friend)
+        private void SubToSteamEvents()
         {
-            var steamID = friend.Id;
-            if (friend.Id != SteamClient.SteamId) clientConnected?.Invoke(CreateConnection(friend));
+            SteamNetworkingUtils.InitRelayNetworkAccess();
+            SteamNetworking.OnP2PSessionRequest += HandleP2PRequest;
+            SteamNetworking.AllowP2PPacketRelay(true);
+
+            SteamMatchmaking.OnLobbyEntered += OnLobbyEntered;
+            SteamMatchmaking.OnLobbyMemberJoined += OnLobbyMemberJoined;
+            SteamMatchmaking.OnLobbyMemberDisconnected += OnLobbyMemberDisconnected;
         }
 
         private void OnLobbyMemberDisconnected(Lobby lobby, Friend friend)
         {
-            var steamID = friend.Id;
-            if (friend.Id != SteamClient.SteamId) {
-                connections[friend]._isConnected = false;
-                clientDisconnected?.Invoke(connections[friend]);
-                connections.Remove(friend);
-            }
+            connections.Remove(friend);
+            SteamNetworking.CloseP2PSessionWithUser(friend.Id);
         }
 
-        private void OnLobbyEnter(Lobby lobby)
+        private void OnLobbyMemberJoined(Lobby lobby, Friend friend)
         {
-            _isConnected = true;
+            connections.Add(friend, new SteamP2PConnection(friend));
+            SteamNetworking.AcceptP2PSessionWithUser(friend.Id);
+        }
+
+        private void OnLobbyEntered(Lobby lobby)
+        {
             CurrentLobby = lobby;
-            int length = lobby.MemberCount;
-            foreach(var friend in lobby.Members)
-            {
-                if (friend.Id != SteamClient.SteamId)
-                {
-                    clientConnected?.Invoke(CreateConnection(friend));
-                }
-            }
-            joinedRoom?.Invoke(CreateConnection(new Friend(SteamClient.SteamId)));
         }
 
-        private void OnLobbyCreated(Result result, Lobby lobby)
+        private void UnsubToSteamEvents()
         {
-            if (result == Result.OK)
+            SteamNetworking.AllowP2PPacketRelay(false);
+            foreach (var connection in connections)
             {
-                CurrentLobby = lobby;
-                createdRoom?.Invoke();
-            }
-            else
-            {
-                connectionFailed?.Invoke();
+                SteamNetworking.CloseP2PSessionWithUser(connection.Key.Id);
             }
         }
 
-        public P2PConnectionError JoinRoom(string address)
+        public bool Connect(string address, out P2PConnection connection, out string connectError, int maxConnections = 100, P2PSession session = P2PSession.Public, bool createSession = false)
         {
-            P2PLogger.Log("Connecting!");
+            connection = null;
+            connectError = string.Empty;
             try
             {
-                var result = SteamMatchmaking.JoinLobbyAsync(ulong.Parse(address));
-                return P2PConnectionError.None;
+                SubToSteamEvents();
+
+                connection = new SteamP2PConnection(new Friend(SteamClient.SteamId));
+
+                Lobby? lobby = null;
+                if(createSession)
+                {
+                    lobby = SteamMatchmaking.CreateLobbyAsync(maxConnections).Result;
+                }
+                else
+                {
+                    lobby = SteamMatchmaking.JoinLobbyAsync(ulong.Parse(address)).Result;
+                }
+
+                if (lobby == null || lobby.Value.Id.IsValid) { 
+                    throw new Exception("Lobby is not valid");
+                }
+                switch (session)
+                {
+                    case P2PSession.Public:
+                        lobby.Value.SetPublic();
+                        break;
+                    case P2PSession.Private:
+                        lobby.Value.SetPrivate();
+                        break;
+                    default:
+                        lobby.Value.SetPublic();
+                        break;
+                }
+                return true;
             }
-            catch (Exception ex)
+            catch(Exception e)
             {
-                P2PLogger.Exception(ex);
-                return P2PConnectionError.Unknown;
+                connection = null;
+                connectError = e.Message;
+                return false;
             }
         }
 
-        public async void CreateRoom(int maxConnections, P2PVisibility visibility = P2PVisibility.Public)
+        private void HandleP2PRequest(SteamId id)
         {
-            P2PLogger.Log("Starting Game!");
-            var lobbyTask = SteamMatchmaking.CreateLobbyAsync(maxConnections);
-            await lobbyTask;
-            if (!lobbyTask.Result.HasValue) return;
-            var lobby = lobbyTask.Result.Value;
-            switch (visibility)
+            foreach(var member in CurrentLobby.Members)
             {
-                case P2PVisibility.Public:
-                     lobby.SetPublic();
-                    break;
-                case P2PVisibility.Private:
-                    lobby.SetPrivate();
-                    break;
-                case P2PVisibility.FriendsOnly:
-                    lobby.SetFriendsOnly();
-                    break;
-                case P2PVisibility.Invisible:
-                    lobby.SetInvisible();
-                    break;
+                if(member.Id == id)
+                {
+                    SteamNetworking.AcceptP2PSessionWithUser(id);
+                }
             }
+        }
+
+        public void Disconnect()
+        {
+            UnsubToSteamEvents();
+        }
+
+        public string GetClientData(string key)
+        {
+            return CurrentLobby.GetMemberData(new Friend(SteamClient.SteamId), key);
+        }
+
+        public string GetServerData(string key)
+        {
+            return CurrentLobby.GetData(key);
         }
 
         public void Poll()
         {
-            if(runCallbacks)SteamClient.RunCallbacks();
-            ReceiveMessages();
-        }
-        public void ReceiveMessages()
-        {
-            while (SteamNetworking.IsP2PPacketAvailable())
+            while (SteamNetworking.IsP2PPacketAvailable(Channel))
             {
-                var packet = SteamNetworking.ReadP2PPacket();
+                var packet = SteamNetworking.ReadP2PPacket(Channel);
                 if (packet.HasValue)
                 {
-                    var sender = packet.Value.SteamId;
-                    var data = packet.Value.Data;
-                    try
-                    {
-                        dataReceived(connections[new Friend(sender)], data);
-                    }
-                    catch (Exception ex)
-                    {
-                        P2PLogger.Error($"Error receiving data from {sender}: {ex.Message} {ex.StackTrace}");
-                    }
-
+                    HandleP2PPacketFrom(packet.Value.SteamId, packet.Value.Data);
                 }
             }
         }
 
-        public P2PFacepunchConnection CreateConnection(Friend friend)
+        private void HandleP2PPacketFrom(SteamId steamId, byte[] data)
         {
-            P2PLogger.Log($"Creating Connection for {friend.Id.Value}");
-            connections.Add(friend, new P2PFacepunchConnection(friend) { _isConnected = true });
-            return connections[friend];
-        }
-        public void Disconnect()
-        {
-            P2PLogger.Log("Disconnecting!");
-            connections.Clear();
-            CurrentLobby.Leave();
-            _isConnected = false;
-            disconnected?.Invoke();
+            var connection = connections[new Friend(steamId)];
+            var packet = new P2PPacket(data);
+            DataReceived(this, new P2PReceivedEventArgs(connection, packet.ReadInt(), packet));
         }
 
-        public void SetRoomData(string key, string value)
+        public void SetClientData(string key, string value)
+        {
+            CurrentLobby.SetMemberData(key, value);
+        }
+
+        public void SetServerData(string key, string value)
         {
             CurrentLobby.SetData(key, value);
-        }
-
-        public string GetRoomData(string key)
-        {
-            return CurrentLobby.GetData(key);
         }
     }
 }

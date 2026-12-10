@@ -4,54 +4,10 @@ using System.Text;
 
 namespace REP2P
 {
-    /// <summary>Contains event data for when a client connects to the address.</summary>
-    public class RemoteConnectedEventArgs : EventArgs
-    {
-        /// <summary>The newly connected client.</summary>
-        public readonly P2PConnection Client;
 
-        /// <summary>Initializes event data.</summary>
-        /// <param name="client">The newly connected client.</param>
-        public RemoteConnectedEventArgs(P2PConnection client)
-        {
-            Client = client;
-        }
-    }
-
-    /// <summary>Contains event data for when a connection fails to be fully established.</summary>
-    public class RemoteConnectionFailedEventArgs : EventArgs
-    {
-        /// <summary>The connection that failed to be established.</summary>
-        public readonly P2PConnection Client;
-
-        /// <summary>Initializes event data.</summary>
-        /// <param name="client">The connection that failed to be established.</param>
-        public RemoteConnectionFailedEventArgs(P2PConnection client)
-        {
-            Client = client;
-        }
-    }
-
-    /// <summary>Contains event data for when a client disconnects from the server.</summary>
-    public class RemoteDisconnectedEventArgs : EventArgs
-    {
-        /// <summary>The client that disconnected.</summary>
-        public readonly P2PConnection Client;
-        /// <summary>The reason for the disconnection.</summary>
-        public readonly DisconnectReason Reason;
-
-        /// <summary>Initializes event data.</summary>
-        /// <param name="client">The client that disconnected.</param>
-        /// <param name="reason">The reason for the disconnection.</param>
-        public RemoteDisconnectedEventArgs(P2PConnection client, DisconnectReason reason)
-        {
-            Client = client;
-            Reason = reason;
-        }
-    }
 
     /// <summary>Contains event data for when a packet is received.</summary>
-    public class PacketReceivedEventArgs : EventArgs
+    public class P2PReceivedEventArgs : EventArgs
     {
         /// <summary>The connection from which the packet was received.</summary>
         public readonly P2PConnection FromConnection;
@@ -64,7 +20,7 @@ namespace REP2P
         /// <param name="fromConnection">The connection from which the packet was received.</param>
         /// <param name="packetId">The ID of the packet.</param>
         /// <param name="packet">The received packet.</param>
-        public PacketReceivedEventArgs(P2PConnection fromConnection, int packetId, P2PPacket packet)
+        public P2PReceivedEventArgs(P2PConnection fromConnection, int packetId, P2PPacket packet)
         {
             FromConnection = fromConnection;
             PacketId = packetId;
@@ -72,61 +28,61 @@ namespace REP2P
         }
     }
 
-    /// <summary>Contains event data for when a connection attempt to a server fails.</summary>
-    public class ConnectionFailedEventArgs : EventArgs
+    /// <summary>
+    /// Contains event data when you disconnect
+    /// </summary>
+    public class P2PDisconnectedEventArgs : EventArgs
     {
-        /// <summary>The reason for the connection failure.</summary>
-        public readonly RejectReason Reason;
-        /// <summary>Additional data related to the failed connection attempt (if any).</summary>
-        public readonly P2PPacket Packet;
+        /// <summary>
+        /// Disconnect reason
+        /// </summary>
+        public DisconnectReason DisconnectReason;
 
-        /// <summary>Initializes event data.</summary>
-        /// <param name="reason">The reason for the connection failure.</param>
-        /// <param name="packet">Additional data related to the failed connection attempt (if any).</param>
-        public ConnectionFailedEventArgs(RejectReason reason, P2PPacket packet)
+        /// <summary>
+        /// Creates event data
+        /// </summary>
+        /// <param name="disconnectReason">reason for disconnecting</param>
+        public P2PDisconnectedEventArgs(DisconnectReason disconnectReason)
         {
-            Reason = reason;
-            Packet = packet;
+            DisconnectReason = disconnectReason;
         }
     }
-
-    /// <summary>Contains event data for when the client disconnects from a server.</summary>
-    public class DisconnectedEventArgs : EventArgs
+    /// <summary>
+    /// Contains event data when you disconnect
+    /// </summary>
+    public class P2PClientConnectedEventArgs : EventArgs
     {
-        /// <summary>The reason for the disconnection.</summary>
-        public readonly DisconnectReason Reason;
-        /// <summary>Additional data related to the disconnection (if any).</summary>
-        public readonly P2PPacket Packet;
+        /// <summary>
+        /// Connection of address connecting
+        /// </summary>
+        public P2PConnection Connection;
 
-        /// <summary>Initializes event data.</summary>
-        /// <param name="reason">The reason for the disconnection.</param>
-        /// <param name="packet">Additional data related to the disconnection (if any).</param>
-        public DisconnectedEventArgs(DisconnectReason reason, P2PPacket packet)
+        /// <summary>
+        /// Creates event data
+        /// </summary>
+        /// <param name="connection">Connection of address connecting</param>
+        public P2PClientConnectedEventArgs(P2PConnection connection)
         {
-            Reason = reason;
-            Packet = packet;
+            Connection = connection;
         }
     }
-
-    /// <summary>Contains event data for when a non-local client connects to the server.</summary>
-    public class ClientConnectedEventArgs : EventArgs
+    /// <summary>
+    /// Contains event data when you disconnect
+    /// </summary>
+    public class P2PClientDisconnectedEventArgs : EventArgs
     {
-        /// <summary>The numeric ID of the client that connected.</summary>
-        public readonly ushort Id;
+        /// <summary>
+        /// Address of client disconnecting
+        /// </summary>
+        public string Address;
 
-        /// <summary>Initializes event data.</summary>
-        /// <param name="id">The numeric ID of the client that connected.</param>
-        public ClientConnectedEventArgs(ushort id) => Id = id;
-    }
-
-    /// <summary>Contains event data for when a non-local client disconnects from the server.</summary>
-    public class ClientDisconnectedEventArgs : EventArgs
-    {
-        /// <summary>The numeric ID of the client that disconnected.</summary>
-        public readonly ushort Id;
-
-        /// <summary>Initializes event data.</summary>
-        /// <param name="id">The numeric ID of the client that disconnected.</param>
-        public ClientDisconnectedEventArgs(ushort id) => Id = id;
+        /// <summary>
+        /// Creates event data
+        /// </summary>
+        /// <param name="address">Address of client disconnecting</param>
+        public P2PClientDisconnectedEventArgs(string address)
+        {
+            Address = address;
+        }
     }
 }
