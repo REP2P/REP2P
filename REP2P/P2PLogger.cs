@@ -28,29 +28,29 @@ namespace REP2P
         /// <summary>
         /// Log info to the console
         /// </summary>
-        /// <param name="message">info</param>
-        public static void Log(string message)
+        /// <param name="packet">info</param>
+        public static void Log(string packet)
         {
-            infoLog?.Invoke($"[{logName}] INFO: " + message);
+            infoLog?.Invoke($"[{logName}] INFO: " + packet);
         }
 
 
         /// <summary>
         /// Log warning to the console
         /// </summary>
-        /// <param name="message">warning</param>
-        public static void LogWarning(string message)
+        /// <param name="packet">warning</param>
+        public static void LogWarning(string packet)
         {
-            warnLog?.Invoke($"[{logName}] WARNING: " + message);
+            warnLog?.Invoke($"[{logName}] WARNING: " + packet);
         }
 
         /// <summary>
         /// Log error to the console
         /// </summary>
-        /// <param name="message">error</param>
-        public static void LogError(string message)
+        /// <param name="packet">error</param>
+        public static void LogError(string packet)
         {
-            errorLog?.Invoke($"[{logName}] ERROR: " + message);
+            errorLog?.Invoke($"[{logName}] ERROR: " + packet);
         }
     }
 }

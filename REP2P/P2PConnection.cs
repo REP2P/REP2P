@@ -6,6 +6,15 @@
     public abstract class P2PConnection
     {
         /// <summary>
+        /// Is Master Client of the server?
+        /// </summary>
+        public bool IsMasterClient => isMasterClient;
+        /// <summary>
+        /// Is Master Client of the server?
+        /// </summary>
+        protected abstract bool isMasterClient { get; }
+
+        /// <summary>
         /// Address of the connection
         /// </summary>
         public string Address => address;
@@ -25,16 +34,24 @@
         /// <summary>
         /// Sends a packet to this connection
         /// </summary>
-        /// <param name="packet"></param>
-        public void Send(P2PPacket packet)
+        /// <param name="packet">packet</param>        
+        /// /// <param name="sendMode">is reliable?</param>
+        public void Send(P2PPacket packet, P2PSendMode sendMode = default)
         {
-            HandleSend(packet.ToArray());
+            HandleSend(packet.ToArray(), sendMode);
         }
 
         /// <summary>
         /// Handle packet that is going to be sent to this connection
         /// </summary>
-        /// <param name="packet"></param>
-        protected abstract void HandleSend(byte[] packet);
+        /// <param name="data">data from packet in bytes</param>        
+        /// /// <param name="sendMode">is reliable?</param>
+        protected abstract void HandleSend(byte[] data, P2PSendMode sendMode);
+
+        /// <summary>
+        /// returns data of this connection
+        /// </summary>
+        /// <param name="key">key of data</param>
+        public abstract string GetData(string key);
     }
 }

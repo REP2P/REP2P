@@ -1,12 +1,11 @@
-﻿using REP2P.DEPRECATED;
-using Steamworks;
+﻿using Steamworks;
 using Steamworks.Data;
 using System;
 using System.Collections.Generic;
 
 namespace REP2P.Facepunch.Steamworks
 {
-    public class P2PFacepunchService : P2PService
+    public class SteamP2PClient : IP2PClient
     {
         public const int CHANNEL = 420;
         public bool isHost => isConnected && CurrentLobby.IsOwnedBy(SteamClient.SteamId);
@@ -24,7 +23,7 @@ namespace REP2P.Facepunch.Steamworks
         public event Action<P2PConnection> clientDisconnected;
         public event P2PDataReceivedDelegate dataReceived;
         private bool runCallbacks;
-        public P2PFacepunchService(bool runCallbacks = false)
+        public SteamP2PClient(bool runCallbacks = false)
         {
             this.runCallbacks = runCallbacks;
             _isConnected = false;

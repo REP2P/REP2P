@@ -19,21 +19,21 @@ namespace REP2P
     }
 
     /// <summary>Contains event data for when a connection fails to be fully established.</summary>
-    public class ServerConnectionFailedEventArgs : EventArgs
+    public class RemoteConnectionFailedEventArgs : EventArgs
     {
         /// <summary>The connection that failed to be established.</summary>
         public readonly P2PConnection Client;
 
         /// <summary>Initializes event data.</summary>
         /// <param name="client">The connection that failed to be established.</param>
-        public ServerConnectionFailedEventArgs(P2PConnection client)
+        public RemoteConnectionFailedEventArgs(P2PConnection client)
         {
             Client = client;
         }
     }
 
     /// <summary>Contains event data for when a client disconnects from the server.</summary>
-    public class ServerDisconnectedEventArgs : EventArgs
+    public class RemoteDisconnectedEventArgs : EventArgs
     {
         /// <summary>The client that disconnected.</summary>
         public readonly P2PConnection Client;
@@ -43,32 +43,32 @@ namespace REP2P
         /// <summary>Initializes event data.</summary>
         /// <param name="client">The client that disconnected.</param>
         /// <param name="reason">The reason for the disconnection.</param>
-        public ServerDisconnectedEventArgs(Connection client, DisconnectReason reason)
+        public RemoteDisconnectedEventArgs(P2PConnection client, DisconnectReason reason)
         {
             Client = client;
             Reason = reason;
         }
     }
 
-    /// <summary>Contains event data for when a message is received.</summary>
-    public class MessageReceivedEventArgs : EventArgs
+    /// <summary>Contains event data for when a packet is received.</summary>
+    public class PacketReceivedEventArgs : EventArgs
     {
-        /// <summary>The connection from which the message was received.</summary>
-        public readonly Connection FromConnection;
-        /// <summary>The ID of the message.</summary>
-        public readonly ushort MessageId;
-        /// <summary>The received message.</summary>
-        public readonly Message Message;
+        /// <summary>The connection from which the packet was received.</summary>
+        public readonly P2PConnection FromConnection;
+        /// <summary>The ID of the packet.</summary>
+        public readonly int PacketId;
+        /// <summary>The received packet.</summary>
+        public readonly P2PPacket Packet;
 
         /// <summary>Initializes event data.</summary>
-        /// <param name="fromConnection">The connection from which the message was received.</param>
-        /// <param name="messageId">The ID of the message.</param>
-        /// <param name="message">The received message.</param>
-        public MessageReceivedEventArgs(Connection fromConnection, ushort messageId, Message message)
+        /// <param name="fromConnection">The connection from which the packet was received.</param>
+        /// <param name="packetId">The ID of the packet.</param>
+        /// <param name="packet">The received packet.</param>
+        public PacketReceivedEventArgs(P2PConnection fromConnection, int packetId, P2PPacket packet)
         {
             FromConnection = fromConnection;
-            MessageId = messageId;
-            Message = message;
+            PacketId = packetId;
+            Packet = packet;
         }
     }
 
@@ -78,15 +78,15 @@ namespace REP2P
         /// <summary>The reason for the connection failure.</summary>
         public readonly RejectReason Reason;
         /// <summary>Additional data related to the failed connection attempt (if any).</summary>
-        public readonly Message Message;
+        public readonly P2PPacket Packet;
 
         /// <summary>Initializes event data.</summary>
         /// <param name="reason">The reason for the connection failure.</param>
-        /// <param name="message">Additional data related to the failed connection attempt (if any).</param>
-        public ConnectionFailedEventArgs(RejectReason reason, Message message)
+        /// <param name="packet">Additional data related to the failed connection attempt (if any).</param>
+        public ConnectionFailedEventArgs(RejectReason reason, P2PPacket packet)
         {
             Reason = reason;
-            Message = message;
+            Packet = packet;
         }
     }
 
@@ -96,15 +96,15 @@ namespace REP2P
         /// <summary>The reason for the disconnection.</summary>
         public readonly DisconnectReason Reason;
         /// <summary>Additional data related to the disconnection (if any).</summary>
-        public readonly Message Message;
+        public readonly P2PPacket Packet;
 
         /// <summary>Initializes event data.</summary>
         /// <param name="reason">The reason for the disconnection.</param>
-        /// <param name="message">Additional data related to the disconnection (if any).</param>
-        public DisconnectedEventArgs(DisconnectReason reason, Message message)
+        /// <param name="packet">Additional data related to the disconnection (if any).</param>
+        public DisconnectedEventArgs(DisconnectReason reason, P2PPacket packet)
         {
             Reason = reason;
-            Message = message;
+            Packet = packet;
         }
     }
 
