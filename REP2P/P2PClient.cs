@@ -6,12 +6,12 @@ namespace REP2P
 {    /// <summary>The reason the Connection attempt was rejected.</summary>
     public enum RejectReason : byte
     {
-        /// <summary>No response was received from the server (because the client has no internet Connection, the server is offline, no server is listening on the target endpoint, etc.).</summary>
+        /// <summary>No response was received from the session (because the client has no internet Connection, the session is offline, no session is listening on the target endpoint, etc.).</summary>
         NoConnection,
         /// <summary>The client is already connected.</summary>
         AlreadyConnected,
-        /// <summary>The server is full.</summary>
-        ServerFull,
+        /// <summary>The session is full.</summary>
+        SessionFull,
         /// <summary>The Connection attempt was rejected.</summary>
         Rejected,
         /// <summary>The Connection attempt was rejected and custom Data may have been included with the rejection message.</summary>
@@ -23,7 +23,7 @@ namespace REP2P
     {
         /// <summary>No Connection was ever established.</summary>
         NeverConnected,
-        /// <summary>The Connection attempt was rejected by the server.</summary>
+        /// <summary>The Connection attempt was rejected by the session.</summary>
         ConnectionRejected,
         /// <summary>The active transport detected a problem with the Connection.</summary>
         TransportError,
@@ -34,31 +34,30 @@ namespace REP2P
         ///   out the Connection after a short period of time and this will be used as the reason.
         /// </remarks>
         TimedOut,
-        /// <summary>The client was forcibly disconnected by the server.</summary>
+        /// <summary>The client was forcibly disconnected by the session.</summary>
         Kicked,
-        /// <summary>The server shut down.</summary>
-        ServerStopped,
+        /// <summary>The session shut down.</summary>
+        SessionStopped,
         /// <summary>The disconnection was initiated by the client.</summary>
         Disconnected,
         /// <summary>The Connection's loss and/or resend rates exceeded the maximum acceptable thresholds, or a reliably sent message could not be delivered.</summary>
         PoorConnection
     }
     /// <summary>
-    /// A client that can connect to a room and send/receive Data from other peers in a p2p mesh
+    /// A client that can connect to a session and send/receive Data from other peers in a p2p mesh
     /// </summary>
     public class P2PClient
     {
         private IP2PClient transport;
-        private P2PConnection masterClient;
         private P2PConnection connection;
         private Dictionary<string, P2PConnection> clients = new Dictionary<string, P2PConnection>();
         private Queue<P2PMessageToHandle> messagesToHandle = new Queue<P2PMessageToHandle>();
         private string logName;
 
-        /// <summary>Invoked when a Connection to the server is established.</summary>
+        /// <summary>Invoked when a Connection to the session is established.</summary>
         public event EventHandler Connected;
 
-        /// <summary>Invoked when disconnected from the server.</summary>
+        /// <summary>Invoked when disconnected from the session.</summary>
         public event EventHandler<P2PDisconnectedEventArgs> Disconnected;
         /// <summary>Invoked when a client connects.</summary>
         public event EventHandler<P2PClientConnectedEventArgs> ClientConnected;
@@ -79,18 +78,24 @@ namespace REP2P
         public P2PConnection[] Clients => clients.Values.ToArray();
 
         /// <summary>
-        /// Master client of server
+        /// Am i the masterclient of this session
         /// </summary>
-        public P2PConnection MasterClient => masterClient;
+        public bool IsMasterClient => IsConnected && connection.IsConnected;
+
         /// <summary>Whether or not the client is currently connected.</summary>
-        public bool IsConnected => !(connection is null) && connection.IsConnected;
+        public bool IsConnected => connection != null && connection.IsConnected;
+
+        /// <summary>
+        /// My local connection
+        /// </summary>
+        public P2PConnection Connection => connection;
 
         /// <summary>
         /// Handles intial setup
         /// </summary>
         /// <param name="transport">selected transport</param>
         /// <param name="logName">The name to use when logging messages via P2PLogger</param>
-        public P2PClient(IP2PClient transport, string logName)
+        public P2PClient(IP2PClient transport, string logName = "P2P")
         {
             this.transport = transport;
             this.logName = logName;
@@ -107,7 +112,7 @@ namespace REP2P
         }
 
         /// <summary>
-        /// Disconnects from current server
+        /// Disconnects from current session
         /// </summary>
         public void Disconnect()
         {
@@ -196,6 +201,52 @@ namespace REP2P
             HandleMessages();
         }
 
+
+        /// <summary>
+        /// Tries to catch MasterClient of the session
+        /// </summary>
+        /// <param name="connection">mastereClient connection</param>
+        /// <returns>if successful</returns>
+        public bool TryGetMasterClient(out P2PConnection connection)
+        {
+            connection = null;
+            if (!IsConnected) return false;
+            foreach (var client in clients.Values)
+            {
+                if (client.IsMasterClient && client.IsConnected)
+                {
+                    connection = client;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Sets session Data for other clients to see
+        /// </summary>
+        /// <param name="key">the key of Data</param>
+        /// <param name="value">the value of the Data</param>
+        public void SetSessionData(string key, string value) => transport.SetSessionData(key, value);
+        /// <summary>
+        /// returns session Data
+        /// </summary>
+        /// <param name="key">the key of Data</param>
+        public string GetSessionData(string key) => transport.GetSessionData(key);
+
+        /// <summary>
+        /// Sets your Data for other clients to see
+        /// </summary>
+        /// <param name="key">the key of Data</param>
+        /// <param name="value">the value of the Data</param>
+        public void SetLocalData(string key, string value) => transport.SetLocalData(key, value);
+
+        /// <summary>
+        /// returns your Data
+        /// </summary>
+        /// <param name="key">the key of Data</param>
+        public string GetLocalData(string key) => transport.GetLocalData(key);
+
         private void HandleMessages()
         {
             foreach(var messageToHandle in messagesToHandle)
@@ -213,7 +264,6 @@ namespace REP2P
         }
 
 
-        /// <summary>Subscribes appropriate methods to the transport's events.</summary>
         private void SubToTransportEvents()
         {
             transport.Connected += TransportConnected;
@@ -225,15 +275,14 @@ namespace REP2P
 
         private void Transport_ClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
         {
-            clients.Remove(e.Address);
+            if(!clients.Remove(e.Address)) P2PLogger.LogError($"Could not remove {e.Address}");
         }
 
         private void Transport_ClientConnected(object sender, P2PClientConnectedEventArgs e)
         {
-            clients.Add(e.Connection.Address, e.Connection);
+            if (!clients.TryAdd(e.Connection.Address, e.Connection)) P2PLogger.LogError($"Could not add {e.Connection.Address}");
         }
 
-        /// <summary>Unsubscribes methods from all of the transport's events.</summary>
         private void UnsubFromTransportEvents()
         {
             transport.Connected -= TransportConnected;

@@ -19,7 +19,7 @@ namespace REP2P
         event EventHandler<P2PDisconnectedEventArgs> Disconnected;
 
         /// <summary>
-        /// Disconnects from current server
+        /// Disconnects from current session
         /// </summary>
         void Disconnect();
 
@@ -43,25 +43,25 @@ namespace REP2P
         /// </summary>
         /// <param name="key">the key of Data</param>
         /// <param name="value">the value of the Data</param>
-        void SetClientData(string key, string value);
+        void SetLocalData(string key, string value);
 
         /// <summary>
         /// returns your Data
         /// </summary>
         /// <param name="key">the key of Data</param>
-        string GetClientData(string key);
+        string GetLocalData(string key);
 
         /// <summary>
-        /// Sets Server Data for other clients to see
+        /// Sets session Data for other clients to see
         /// </summary>
         /// <param name="key">the key of Data</param>
         /// <param name="value">the value of the Data</param>
-        void SetServerData(string key, string value);
+        void SetSessionData(string key, string value);
 
         /// <summary>
-        /// returns Server Data
+        /// returns session Data
         /// </summary>
         /// <param name="key">the key of Data</param>
-        string GetServerData(string key);
+        string GetSessionData(string key);
     }
 }

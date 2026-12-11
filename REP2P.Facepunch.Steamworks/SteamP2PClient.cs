@@ -123,12 +123,12 @@ namespace REP2P.Facepunch.Steamworks
             UnsubToSteamEvents();
         }
 
-        public string GetClientData(string key)
+        public string GetLocalData(string key)
         {
             return CurrentLobby.GetMemberData(new Friend(SteamClient.SteamId), key);
         }
 
-        public string GetServerData(string key)
+        public string GetSessionData(string key)
         {
             return CurrentLobby.GetData(key);
         }
@@ -151,12 +151,12 @@ namespace REP2P.Facepunch.Steamworks
             DataReceived(this, new P2PDataReceivedEventArgs(connection, data.Length, data));
         }
 
-        public void SetClientData(string key, string value)
+        public void SetLocalData(string key, string value)
         {
             CurrentLobby.SetMemberData(key, value);
         }
 
-        public void SetServerData(string key, string value)
+        public void SetSessionData(string key, string value)
         {
             CurrentLobby.SetData(key, value);
         }

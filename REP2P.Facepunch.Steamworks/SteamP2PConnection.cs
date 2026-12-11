@@ -1,5 +1,4 @@
 ﻿using Steamworks;
-using Steamworks.ServerList;
 
 namespace REP2P.Facepunch.Steamworks
 {

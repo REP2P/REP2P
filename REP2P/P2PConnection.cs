@@ -9,11 +9,11 @@ namespace REP2P
     public abstract class P2PConnection
     {
         /// <summary>
-        /// Is Master Client of the server?
+        /// Is Master Client of the session?
         /// </summary>
         public bool IsMasterClient => isMasterClient;
         /// <summary>
-        /// Is Master Client of the server?
+        /// Is Master Client of the session?
         /// </summary>
         protected abstract bool isMasterClient { get; }
 
@@ -26,11 +26,11 @@ namespace REP2P
         /// </summary>
         protected virtual string address { get; set; }
         /// <summary>
-        /// Represents if its connected to your current room
+        /// Represents if its connected to your current session
         /// </summary>
         public bool IsConnected => isConnected;
         /// <summary>
-        /// Represents if its connected to your current room
+        /// Represents if its connected to your current session
         /// </summary>
         protected virtual bool isConnected { get; set; }
 
