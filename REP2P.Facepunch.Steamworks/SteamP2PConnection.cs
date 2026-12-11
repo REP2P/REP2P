@@ -11,7 +11,7 @@ namespace REP2P.Facepunch.Steamworks
 
         protected override string address => friend.Id.Value.ToString();
 
-        protected override bool isConnected => friend.Id.IsValid;
+        protected override bool isConnected => friend.Id.IsValid && SteamP2PClient.connections.ContainsKey(friend);
 
         internal SteamP2PConnection(Friend friend)
         {

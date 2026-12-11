@@ -1,7 +1,10 @@
-﻿namespace REP2P
+﻿using System;
+using System.Collections.Generic;
+
+namespace REP2P
 {
     /// <summary>
-    /// Class to represent local/remote connection
+    /// Class to represent local/remote Connection
     /// </summary>
     public abstract class P2PConnection
     {
@@ -15,13 +18,13 @@
         protected abstract bool isMasterClient { get; }
 
         /// <summary>
-        /// Address of the connection
+        /// Address of the Connection
         /// </summary>
         public string Address => address;
         /// <summary>
-        /// Address of the connection
+        /// Address of the Connection
         /// </summary>
-        protected abstract string address { get; }
+        protected virtual string address { get; set; }
         /// <summary>
         /// Represents if its connected to your current room
         /// </summary>
@@ -29,7 +32,7 @@
         /// <summary>
         /// Represents if its connected to your current room
         /// </summary>
-        protected abstract bool isConnected { get; }
+        protected virtual bool isConnected { get; set; }
 
         internal P2PClient Client { get; set; }
 
@@ -39,26 +42,31 @@
         }
 
         /// <summary>
-        /// Sends a packet to this connection
+        /// Sends a message to this Connection
         /// </summary>
-        /// <param name="packet">packet</param>        
+        /// <param name="message">message</param>        
         /// /// <param name="sendMode">is reliable?</param>
-        public void Send(P2PPacket packet, P2PSendMode sendMode = default)
+        public void Send(P2PMessage message, P2PSendMode sendMode = default)
         {
-            HandleSend(packet.ToArray(), sendMode);
+            HandleSend(message.ToArray(), sendMode);
         }
 
         /// <summary>
-        /// Handle packet that is going to be sent to this connection
+        /// Handle message that is going to be sent to this Connection
         /// </summary>
-        /// <param name="data">data from packet in bytes</param>        
+        /// <param name="data">Data from message in bytes</param>        
         /// /// <param name="sendMode">is reliable?</param>
         protected abstract void HandleSend(byte[] data, P2PSendMode sendMode);
 
         /// <summary>
-        /// returns data of this connection
+        /// returns Data of this Connection
         /// </summary>
-        /// <param name="key">key of data</param>
+        /// <param name="key">key of Data</param>
         public abstract string GetData(string key);
+
+        internal void LocalDisconnect()
+        {
+            isConnected = false;
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace REP2P.Facepunch.Steamworks
         public event EventHandler Connected;
         public event EventHandler<P2PClientConnectedEventArgs> ClientConnected;
         public event EventHandler<P2PClientDisconnectedEventArgs> ClientDisconnected;
-        public event EventHandler<P2PReceivedEventArgs> DataReceived;
+        public event EventHandler<P2PDataReceivedEventArgs> DataReceived;
         public event EventHandler<P2PDisconnectedEventArgs> Disconnected;
 
         public SteamP2PClient(int channel = 0)
@@ -137,19 +137,18 @@ namespace REP2P.Facepunch.Steamworks
         {
             while (SteamNetworking.IsP2PPacketAvailable(Channel))
             {
-                var packet = SteamNetworking.ReadP2PPacket(Channel);
-                if (packet.HasValue)
+                var message = SteamNetworking.ReadP2PPacket(Channel);
+                if (message.HasValue)
                 {
-                    HandleP2PPacketFrom(packet.Value.SteamId, packet.Value.Data);
+                    HandleP2PMessageFrom(message.Value.SteamId, message.Value.Data);
                 }
             }
         }
 
-        private void HandleP2PPacketFrom(SteamId steamId, byte[] data)
+        private void HandleP2PMessageFrom(SteamId steamId, byte[] data)
         {
             var connection = connections[new Friend(steamId)];
-            var packet = new P2PPacket(data);
-            DataReceived(this, new P2PReceivedEventArgs(connection, packet.ReadInt(), packet));
+            DataReceived(this, new P2PDataReceivedEventArgs(connection, data.Length, data));
         }
 
         public void SetClientData(string key, string value)

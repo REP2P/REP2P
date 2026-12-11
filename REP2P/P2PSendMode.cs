@@ -10,11 +10,11 @@ namespace REP2P
     public enum P2PSendMode
     {
         /// <summary>
-        /// Packets will be received by the endpoint
+        /// Messages will be received by the endpoint
         /// </summary>
         Reliable,
         /// <summary>
-        /// Packets may not be received by the endpoint
+        /// Messages may not be received by the endpoint
         /// </summary>
         Unreliable
     }
