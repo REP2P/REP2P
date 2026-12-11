@@ -48,6 +48,7 @@ namespace REP2P
         /// /// <param name="sendMode">is reliable?</param>
         public void Send(P2PMessage message, P2PSendMode sendMode = default)
         {
+            if (!isConnected) return;
             HandleSend(message.ToArray(), sendMode);
         }
 

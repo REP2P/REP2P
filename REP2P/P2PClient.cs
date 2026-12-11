@@ -133,15 +133,26 @@ namespace REP2P
         }
 
         /// <summary>
+        /// Sends a message to everyone in the session
+        /// </summary>
+        /// <param name="message">message</param>
+        /// <param name="excluded">excluded connection addresses</param>
+        /// <param name="sendMode">is reliable?</param>
+        public void SendToAll(P2PMessage message, string[] excluded = null, P2PSendMode sendMode = default)
+        {
+            foreach(var client in clients.Values)
+            {
+                if(excluded != null && excluded.Length > 0) if (excluded.Contains(client.Address)) continue;
+                client.Send(message, sendMode);
+            }
+        }
+        /// <summary>
         /// Sends messages to selected target
         /// </summary>
         /// <param name="target">Connection receiving the message</param>
         /// <param name="message">message</param>
         /// <param name="sendMode">is reliable?</param>
-        public void Send(P2PConnection target, P2PMessage message, P2PSendMode sendMode = default)
-        {
-            target.Send(message, sendMode);
-        }
+        public void Send(P2PConnection target, P2PMessage message, P2PSendMode sendMode = default)=>target.Send(message, sendMode);
 
         /// <summary>
         /// Sends messages to selected target
@@ -149,10 +160,7 @@ namespace REP2P
         /// <param name="address">address of the Connection receiving the message</param>
         /// <param name="message">message</param>        
         /// /// <param name="sendMode">is reliable?</param>
-        public void Send(string address, P2PMessage message, P2PSendMode sendMode = default)
-        {
-            clients[address].Send(message, sendMode);
-        }
+        public void Send(string address, P2PMessage message, P2PSendMode sendMode = default) => Send(clients[address], message, sendMode);
 
         /// <summary>
         /// Creates a session
