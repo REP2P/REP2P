@@ -261,14 +261,14 @@ namespace REP2P
 
         private void SubToTransportEvents()
         {
-            transport.Connected += TransportConnected;
-            transport.ClientConnected += Transport_ClientConnected;
-            transport.ClientDisconnected += Transport_ClientDisconnected;
-            transport.DataReceived += HandleData;
-            transport.Disconnected += TransportDisconnected;
+            transport.Connected += OnConnected;
+            transport.ClientConnected += OnClientConnected;
+            transport.ClientDisconnected += OnClientDisconnected;
+            transport.DataReceived += OnDataReceived;
+            transport.Disconnected += OnDisconnected;
         }
 
-        private void Transport_ClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
+        private void OnClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
         {
             if (!clients.Remove(e.Connection.Address)) {
                 P2PLogger.LogError($"Could not remove {e.Connection.Address}");
@@ -278,7 +278,7 @@ namespace REP2P
             ClientDisconnected?.Invoke(this, e);
         }
 
-        private void Transport_ClientConnected(object sender, P2PClientConnectedEventArgs e)
+        private void OnClientConnected(object sender, P2PClientConnectedEventArgs e)
         {
             if (!clients.TryAdd(e.Connection.Address, e.Connection)) { 
                 P2PLogger.LogError($"Could not add {e.Connection.Address}");
@@ -290,26 +290,26 @@ namespace REP2P
 
         private void UnsubFromTransportEvents()
         {
-            transport.Connected -= TransportConnected;
-            transport.ClientConnected -= Transport_ClientConnected;
-            transport.ClientDisconnected -= Transport_ClientDisconnected;
-            transport.DataReceived -= HandleData;
-            transport.Disconnected -= TransportDisconnected;
+            transport.Connected -= OnConnected;
+            transport.ClientConnected -= OnClientConnected;
+            transport.ClientDisconnected -= OnClientDisconnected;
+            transport.DataReceived -= OnDataReceived;
+            transport.Disconnected -= OnDisconnected;
         }
 
-        private void TransportDisconnected(object sender, P2PDisconnectedEventArgs e)
+        private void OnDisconnected(object sender, P2PDisconnectedEventArgs e)
         {
             Disconnect();
             Disconnected?.Invoke(sender, e);
         }
 
-        private void HandleData(object sender, P2PDataReceivedEventArgs e)
+        private void OnDataReceived(object sender, P2PDataReceivedEventArgs e)
         {
             P2PMessage message = new P2PMessage(e.Data, true);
             messagesToHandle.Enqueue(new P2PMessageToHandle(message, e.FromConnection));
         }
 
-        private void TransportConnected(object sender, EventArgs e)
+        private void OnConnected(object sender, EventArgs e)
         {
             Connected?.Invoke(sender, e);
         }
