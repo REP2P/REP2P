@@ -270,9 +270,12 @@ namespace REP2P
 
         private void Transport_ClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
         {
-            if (!clients.TryGetValue(e.Address, out var connection)) return;
-            connection.IsConnected = false;
-            if (!clients.Remove(e.Address)) P2PLogger.LogError($"Could not remove {e.Address}");
+            if (!clients.Remove(e.Connection.Address)) {
+                P2PLogger.LogError($"Could not remove {e.Connection.Address}");
+                return;
+            }
+            e.Connection.IsConnected = false;
+            ClientDisconnected?.Invoke(this, e);
         }
 
         private void Transport_ClientConnected(object sender, P2PClientConnectedEventArgs e)
@@ -282,6 +285,7 @@ namespace REP2P
                 return;
             }
             e.Connection.IsConnected = true;
+            ClientConnected?.Invoke(this, e);
         }
 
         private void UnsubFromTransportEvents()
