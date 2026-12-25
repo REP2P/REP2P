@@ -7,9 +7,9 @@ namespace REP2P.Facepunch.Steamworks
 {
     public class SteamP2PClient : IP2PClient
     {
-        public Lobby CurrentLobby { get; set; } = default;
-        internal int Channel { get; private set; } = 0;
-        public Dictionary<Friend, SteamP2PConnection> connections = new Dictionary<Friend, SteamP2PConnection>();
+        public Lobby Lobby { get; set; }
+        public readonly int Channel = 0;
+        public readonly Dictionary<Friend, SteamP2PConnection> connections = new Dictionary<Friend, SteamP2PConnection>();
 
         public event EventHandler Connected;
         public event EventHandler<P2PClientConnectedEventArgs> ClientConnected;
@@ -29,19 +29,30 @@ namespace REP2P.Facepunch.Steamworks
 
             SteamMatchmaking.OnLobbyEntered += OnLobbyEntered;
             SteamMatchmaking.OnLobbyMemberJoined += OnLobbyMemberJoined;
-            SteamMatchmaking.OnLobbyMemberDisconnected += OnLobbyMemberDisconnected;
+            SteamMatchmaking.OnLobbyMemberLeave += OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberDisconnected += OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberBanned += OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberKicked += OnLobbyMemberLeft;
         }
 
-        private void OnLobbyMemberDisconnected(Lobby lobby, Friend friend)
+        private void OnLobbyMemberLeft(Lobby lobby, Friend friend, Friend bouncer)
         {
+            P2PLogger.Log($"friend:{friend} was removed from lobby: {lobby} by bouncer:{bouncer}");
+            OnLobbyMemberLeft(lobby, friend);
+        }
+
+        private void OnLobbyMemberLeft(Lobby lobby, Friend friend)
+        {
+            var connection = connections[friend];
             connections.Remove(friend);
             SteamNetworking.CloseP2PSessionWithUser(friend.Id);
-            ClientDisconnected?.Invoke(this, new P2PClientDisconnectedEventArgs(friend.Id.Value.ToString()));
+            ClientDisconnected?.Invoke(this, new P2PClientDisconnectedEventArgs(connection));
+            if (friend.Id == SteamClient.SteamId) OnDisconnect(DisconnectReason.Disconnected);
         }
 
         private void OnLobbyMemberJoined(Lobby lobby, Friend friend)
         {
-            var connection = new SteamP2PConnection(friend);
+            var connection = new SteamP2PConnection(friend, this);
             connections.Add(friend, connection);
             SteamNetworking.AcceptP2PSessionWithUser(friend.Id);
             ClientConnected?.Invoke(this, new P2PClientConnectedEventArgs(connection));
@@ -49,8 +60,8 @@ namespace REP2P.Facepunch.Steamworks
 
         private void OnLobbyEntered(Lobby lobby)
         {
-            Connected?.Invoke(this, null);
-            CurrentLobby = lobby;
+            Connected?.Invoke(this, EventArgs.Empty);
+            Lobby = lobby;
         }
 
         private void UnsubToSteamEvents()
@@ -60,6 +71,13 @@ namespace REP2P.Facepunch.Steamworks
             {
                 SteamNetworking.CloseP2PSessionWithUser(connection.Key.Id);
             }
+
+            SteamMatchmaking.OnLobbyEntered -= OnLobbyEntered;
+            SteamMatchmaking.OnLobbyMemberJoined -= OnLobbyMemberJoined;
+            SteamMatchmaking.OnLobbyMemberLeave -= OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberDisconnected -= OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberBanned -= OnLobbyMemberLeft;
+            SteamMatchmaking.OnLobbyMemberKicked -= OnLobbyMemberLeft;
         }
 
         public bool StartGame(P2PStartSessionArgs startSessionArgs, out P2PConnection connection, out string connectError)
@@ -70,7 +88,7 @@ namespace REP2P.Facepunch.Steamworks
             {
                 SubToSteamEvents();
 
-                connection = new SteamP2PConnection(new Friend(SteamClient.SteamId));
+                connection = new SteamP2PConnection(new Friend(SteamClient.SteamId), this);
 
                 Lobby? lobby = null;
                 if(string.IsNullOrEmpty(startSessionArgs.sessionId))
@@ -94,10 +112,12 @@ namespace REP2P.Facepunch.Steamworks
                 {
                     lobby.Value.SetJoinable(startSessionArgs.isOpen.Value);
                 }
+                Lobby = lobby.Value;
                 return lobby.HasValue && lobby.Value.Id.IsValid;
             }
             catch(Exception e)
             {
+                UnsubToSteamEvents();
                 connection = null;
                 connectError = e.Message;
                 return false;
@@ -106,7 +126,7 @@ namespace REP2P.Facepunch.Steamworks
 
         private void HandleP2PRequest(SteamId id)
         {
-            foreach(var member in CurrentLobby.Members)
+            foreach(var member in Lobby.Members)
             {
                 if(member.Id == id)
                 {
@@ -118,16 +138,23 @@ namespace REP2P.Facepunch.Steamworks
         public void Disconnect()
         {
             UnsubToSteamEvents();
+            Lobby.Leave();
+            OnDisconnect(DisconnectReason.Disconnected);
+        }
+
+        private void OnDisconnect(DisconnectReason reason)
+        {
+            Disconnected?.Invoke(this, new P2PDisconnectedEventArgs(reason));
         }
 
         public string GetLocalData(string key)
         {
-            return CurrentLobby.GetMemberData(new Friend(SteamClient.SteamId), key);
+            return Lobby.GetMemberData(new Friend(SteamClient.SteamId), key);
         }
 
         public string GetSessionData(string key)
         {
-            return CurrentLobby.GetData(key);
+            return Lobby.GetData(key);
         }
 
         public void Poll()
@@ -150,12 +177,12 @@ namespace REP2P.Facepunch.Steamworks
 
         public void SetLocalData(string key, string value)
         {
-            CurrentLobby.SetMemberData(key, value);
+            Lobby.SetMemberData(key, value);
         }
 
         public void SetSessionData(string key, string value)
         {
-            CurrentLobby.SetData(key, value);
+            Lobby.SetData(key, value);
         }
     }
 }

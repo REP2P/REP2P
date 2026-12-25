@@ -93,17 +93,17 @@ namespace REP2P
     public class P2PClientDisconnectedEventArgs : EventArgs
     {
         /// <summary>
-        /// Address of client disconnecting
+        /// Client disconnecting
         /// </summary>
-        public string Address;
+        public P2PConnection Connection;
 
         /// <summary>
         /// Creates event Data
         /// </summary>
-        /// <param name="address">Address of client disconnecting</param>
-        public P2PClientDisconnectedEventArgs(string address)
+        /// <param name="connection">connection of client disconnecting</param>
+        public P2PClientDisconnectedEventArgs(P2PConnection connection)
         {
-            Address = address;
+            Connection = connection;
         }
     }
 }

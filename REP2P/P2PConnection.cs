@@ -9,30 +9,20 @@ namespace REP2P
     public abstract class P2PConnection
     {
         /// <summary>
-        /// Is Master Client of the session?
+        /// Is master client
         /// </summary>
-        public bool IsMasterClient => isMasterClient;
-        /// <summary>
-        /// Is Master Client of the session?
-        /// </summary>
-        protected abstract bool isMasterClient { get; }
+        public abstract bool IsMasterClient { get; }
 
         /// <summary>
-        /// Address of the Connection
+        /// Connection endpoint address
         /// </summary>
-        public string Address => address;
+        public abstract string Address { get; }
+
         /// <summary>
-        /// Address of the Connection
+        /// Is connected
         /// </summary>
-        protected virtual string address { get; set; }
-        /// <summary>
-        /// Represents if its connected to your current session
-        /// </summary>
-        public bool IsConnected => isConnected;
-        /// <summary>
-        /// Represents if its connected to your current session
-        /// </summary>
-        protected virtual bool isConnected { get; set; }
+        public bool IsConnected { get; internal set; }
+
 
         internal P2PClient Client { get; set; }
 
@@ -48,7 +38,7 @@ namespace REP2P
         /// /// <param name="sendMode">is reliable?</param>
         public void Send(P2PMessage message, P2PSendMode sendMode = default)
         {
-            if (!isConnected) return;
+            if (!IsConnected) return;
             HandleSend(message.ToArray(), sendMode);
         }
 
@@ -67,7 +57,7 @@ namespace REP2P
 
         internal void LocalDisconnect()
         {
-            isConnected = false;
+            IsConnected = false;
         }
     }
 }

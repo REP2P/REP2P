@@ -270,12 +270,18 @@ namespace REP2P
 
         private void Transport_ClientDisconnected(object sender, P2PClientDisconnectedEventArgs e)
         {
-            if(!clients.Remove(e.Address)) P2PLogger.LogError($"Could not remove {e.Address}");
+            if (!clients.TryGetValue(e.Address, out var connection)) return;
+            connection.IsConnected = false;
+            if (!clients.Remove(e.Address)) P2PLogger.LogError($"Could not remove {e.Address}");
         }
 
         private void Transport_ClientConnected(object sender, P2PClientConnectedEventArgs e)
         {
-            if (!clients.TryAdd(e.Connection.Address, e.Connection)) P2PLogger.LogError($"Could not add {e.Connection.Address}");
+            if (!clients.TryAdd(e.Connection.Address, e.Connection)) { 
+                P2PLogger.LogError($"Could not add {e.Connection.Address}");
+                return;
+            }
+            e.Connection.IsConnected = true;
         }
 
         private void UnsubFromTransportEvents()
