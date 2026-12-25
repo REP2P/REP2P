@@ -162,39 +162,26 @@ namespace REP2P
         /// /// <param name="sendMode">is reliable?</param>
         public void Send(string address, P2PMessage message, P2PSendMode sendMode = default) => Send(clients[address], message, sendMode);
 
-        /// <summary>
-        /// Creates a session
-        /// </summary>
-        /// <param name="maxConnections">max connections in session</param>
-        /// <param name="session">session type</param>
-        public bool CreateSession(int maxConnections = 100, P2PSession session = P2PSession.Public)
-        {
-            return Connect("localhost", maxConnections, session, true);
-        }
 
         /// <summary>
-        /// Connects to that session address
+        /// Starts the local client
         /// </summary>
-        /// <param name="address">remote session address</param>
-        /// <param name="maxConnections">how many connections can go into that session</param>
-        /// <param name="session">session type</param>
-        /// <param name="createSession">will it create a session</param>
-        public bool Connect(string address, int maxConnections = 100, P2PSession session = P2PSession.Public, bool createSession = false)
+        public bool StartSession(P2PStartSessionArgs startSessionArgs)
         {
             Disconnect();
 
             SubToTransportEvents();
 
-            P2PLogger.Log($"[{logName}] Connecting to {address}...");
-            bool connected = transport.Connect(address, out connection, out string error);
+            P2PLogger.Log($"[{logName}] Starting session...");
+            bool connected = transport.StartGame(startSessionArgs, out connection, out string error);
 
             if (connected)
             {
-                P2PLogger.Log($"[{logName}] Successfully connected to {address}.");
+                P2PLogger.Log($"[{logName}] Successfully started session.");
             }
             else
             {
-                P2PLogger.Log($"[{logName}] Failed to connect to {address}: {error}");
+                P2PLogger.Log($"[{logName}] Failed to start session: {error}");
                 UnsubFromTransportEvents();
             }
 

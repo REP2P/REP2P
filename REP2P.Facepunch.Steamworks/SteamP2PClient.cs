@@ -62,7 +62,7 @@ namespace REP2P.Facepunch.Steamworks
             }
         }
 
-        public bool Connect(string address, out P2PConnection connection, out string connectError, int maxConnections = 100, P2PSession session = P2PSession.Public, bool createSession = false)
+        public bool StartGame(P2PStartSessionArgs startSessionArgs, out P2PConnection connection, out string connectError)
         {
             connection = null;
             connectError = string.Empty;
@@ -73,31 +73,28 @@ namespace REP2P.Facepunch.Steamworks
                 connection = new SteamP2PConnection(new Friend(SteamClient.SteamId));
 
                 Lobby? lobby = null;
-                if(createSession)
+                if(string.IsNullOrEmpty(startSessionArgs.sessionId))
                 {
-                    lobby = SteamMatchmaking.CreateLobbyAsync(maxConnections).Result;
+                    lobby = SteamMatchmaking.CreateLobbyAsync(startSessionArgs.maxConnections).Result;
                 }
                 else
                 {
-                    lobby = SteamMatchmaking.JoinLobbyAsync(ulong.Parse(address)).Result;
+                    lobby = SteamMatchmaking.JoinLobbyAsync(ulong.Parse(startSessionArgs.sessionId)).Result;
                 }
 
                 if (lobby == null || lobby.Value.Id.IsValid) { 
                     throw new Exception("Lobby is not valid");
                 }
-                switch (session)
+                if (startSessionArgs.isVisble.HasValue)
                 {
-                    case P2PSession.Public:
-                        lobby.Value.SetPublic();
-                        break;
-                    case P2PSession.Private:
-                        lobby.Value.SetPrivate();
-                        break;
-                    default:
-                        lobby.Value.SetPublic();
-                        break;
+                    if (startSessionArgs.isVisble.Value) lobby.Value.SetPublic();
+                    else lobby.Value.SetPrivate();
                 }
-                return true;
+                if (startSessionArgs.isOpen.HasValue)
+                {
+                    lobby.Value.SetJoinable(startSessionArgs.isOpen.Value);
+                }
+                return lobby.HasValue && lobby.Value.Id.IsValid;
             }
             catch(Exception e)
             {

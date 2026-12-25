@@ -23,15 +23,10 @@ namespace REP2P
         /// </summary>
         void Disconnect();
 
-        /// <summary>Starts the transport and attempts to connect to the given host address.</summary>
-        /// <param name="address">The host address to connect to.</param>
-        /// <param name="connection">The pending Connection. <see langword="null"/> if an issue occurred.</param>
-        /// <param name="connectError">The error message associated with the issue that occurred, if any.</param>        
-        /// <param name="maxConnections">how many connections can go into that session</param>
-        /// <param name="session">session type</param>
-        /// <param name="createSession">will it create a session</param>
-        /// <returns><see langword="true"/> if a Connection attempt will be made. <see langword="false"/> if an issue occurred (such as <paramref name="address"/> being in an invalid format) and a Connection attempt will <i>not</i> be made.</returns>
-        bool Connect(string address, out P2PConnection connection, out string connectError, int maxConnections = 100, P2PSession session = P2PSession.Public, bool createSession = false);
+        /// <summary>
+        /// Starts the local client
+        /// </summary>
+        bool StartGame(P2PStartSessionArgs startSessionArgs, out P2PConnection connection, out string connectError);
 
         /// <summary>
         /// Handles any events
